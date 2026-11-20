@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+html { scroll-behavior: smooth; }
+body { background: #faf7f2; color: #221d1a; font-family: var(--font-manrope), system-ui, sans-serif; }
+
+@keyframes growly-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-rise { animation: growly-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-rise-1 { animation-delay: 0.08s; }
+.anim-rise-2 { animation-delay: 0.18s; }
+.anim-rise-3 { animation-delay: 0.3s; }
+.anim-off .anim-rise, .anim-off .anim-rise-1, .anim-off .anim-rise-2, .anim-off .anim-rise-3 { animation: none; }

@@ -1,0 +1,16 @@
+{
+  "name": "growly-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:admin": "npm run dev -w @growly/admin",
+    "dev:web": "npm run dev -w @growly/web",
+    "build": "npm run build -w @growly/admin && npm run build -w @growly/web",
+    "build:admin": "npm run build -w @growly/admin",
+    "build:web": "npm run build -w @growly/web",
+    "db:generate": "npm run db:generate -w @growly/admin",
+    "db:migrate": "npm run db:migrate -w @growly/admin",
+    "db:seed": "npm run db:seed -w @growly/admin"
+  }
+}

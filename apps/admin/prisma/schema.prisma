@@ -1,0 +1,232 @@
+// Growly — one Postgres database, shared schema. Every merchant-owned table
+// carries merchant_id. ALL tables are prefixed gg_ via @@map (model names
+// stay clean). See AGENTS.md for the conventions that govern this file.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  MERCHANT_ADMIN
+  MERCHANT_STAFF // future: scoped by User.permissions, no schema change needed
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  BOOKED
+  DONE
+  LOST
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  STATUS_CHANGE
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+  SKIPPED
+}
+
+model Merchant {
+  id              String  @id @default(cuid())
+  name            String
+  slug            String  @unique
+  tagline         String?
+  about           String?
+  logoUrl         String? @map("logo_url")
+  heroImageUrl    String? @map("hero_image_url")
+  address         String?
+  city            String?
+  phone           String?
+  email           String?
+  whatsappNumber  String? @map("whatsapp_number")
+  googleMapsUrl   String? @map("google_maps_url")
+  timingsText     String? @map("timings_text")
+  telegramChatId  String? @map("telegram_chat_id")
+  telegramEnabled Boolean @default(false) @map("telegram_enabled")
+  // Per-merchant email-notification config (mirrors the telegram fields).
+  // All three set = merchant's own email service; otherwise the platform
+  // settings (gg_platform_settings email* keys) are used. See
+  // notifications/email.channel.ts for the resolution order.
+  emailNotifyEnabled  Boolean @default(false) @map("email_notify_enabled")
+  emailBaseUrl        String? @map("email_base_url")
+  emailAccessToken    String? @map("email_access_token")
+  emailSenderConfigId String? @map("email_sender_config_id")
+  isActive        Boolean @default(true) @map("is_active")
+
+  // Theme = safe presets only (keys into src/config/theme.ts). No freeform CSS.
+  templateId        String @default("parlour-classic") @map("template_id")
+  themePalette      String @default("rosewood") @map("theme_palette")
+  fontPair          String @default("classic-serif") @map("font_pair")
+  heroStyle         String @default("editorial") @map("hero_style")
+  animationsEnabled Boolean @default(true) @map("animations_enabled")
+  // [{ "key": "services", "enabled": true }] in display order
+  sections          Json   @default("[]")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users            User[]
+  services         Service[]
+  galleryItems     GalleryItem[]
+  offers           Offer[]
+  leads            Lead[]
+  notificationLogs NotificationLog[]
+  auditLogs        AuditLog[]
+
+  @@map("gg_merchants")
+}
+
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  name         String?
+  passwordHash String  @map("password_hash")
+  role         Role
+  merchantId   String? @map("merchant_id") // null for SUPER_ADMIN
+  permissions  String[] @default([]) // used by MERCHANT_STAFF; admins implicitly have all
+  isActive     Boolean @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  merchant  Merchant?  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  auditLogs AuditLog[] @relation("AuditActor")
+
+  @@index([merchantId])
+  @@map("gg_users")
+}
+
+model Service {
+  id           String  @id @default(cuid())
+  merchantId   String  @map("merchant_id")
+  name         String
+  description  String?
+  price        Int // INR, whole rupees
+  durationMins Int?    @map("duration_mins")
+  category     String?
+  imageUrl     String? @map("image_url")
+  isActive     Boolean @default(true) @map("is_active")
+  sortOrder    Int     @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  leads    Lead[]
+
+  @@index([merchantId])
+  @@map("gg_services")
+}
+
+model GalleryItem {
+  id         String   @id @default(cuid())
+  merchantId String   @map("merchant_id")
+  imageUrl   String   @map("image_url")
+  caption    String?
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId])
+  @@map("gg_gallery_items")
+}
+
+model Offer {
+  id          String    @id @default(cuid())
+  merchantId  String    @map("merchant_id")
+  title       String
+  description String?
+  validUntil  DateTime? @map("valid_until")
+  isActive    Boolean   @default(true) @map("is_active")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+
+  @@index([merchantId])
+  @@map("gg_offers")
+}
+
+model Lead {
+  id                String     @id @default(cuid())
+  merchantId        String     @map("merchant_id")
+  name              String
+  phone             String
+  serviceId         String?    @map("service_id")
+  preferredDateTime DateTime?  @map("preferred_datetime")
+  message           String?
+  status            LeadStatus @default(NEW)
+  source            String     @default("website")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  merchant         Merchant          @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  service          Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  notificationLogs NotificationLog[]
+
+  @@index([merchantId, status])
+  @@map("gg_leads")
+}
+
+model NotificationLog {
+  id         String             @id @default(cuid())
+  merchantId String             @map("merchant_id")
+  leadId     String?            @map("lead_id")
+  channel    String // "telegram" | "email" | "whatsapp" (future) — key from config
+  status     NotificationStatus
+  detail     String?
+  createdAt  DateTime           @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  lead     Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([merchantId])
+  @@map("gg_notification_logs")
+}
+
+model AuditLog {
+  id           String      @id @default(cuid())
+  merchantId   String?     @map("merchant_id") // null = platform-level action
+  // Nullable + SetNull (plan step 5.2): the audit trail must survive account
+  // removal. actorEmail is a snapshot taken at write time so the trail stays
+  // readable after the user row is gone; null actor = system/public action.
+  actorUserId  String?     @map("actor_user_id")
+  actorEmail   String?     @map("actor_email")
+  actorRole    Role        @map("actor_role")
+  entityType   String      @map("entity_type")
+  entityId     String?     @map("entity_id")
+  action       AuditAction
+  oldValues    Json?       @map("old_values")
+  newValues    Json?       @map("new_values")
+  ipAddress    String?     @map("ip_address")
+  userAgent    String?     @map("user_agent")
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  merchant Merchant? @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  actor    User?     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([merchantId, createdAt])
+  @@index([actorUserId])
+  @@map("gg_audit_logs")
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("gg_platform_settings")
+}
