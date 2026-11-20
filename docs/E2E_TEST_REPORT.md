@@ -268,8 +268,8 @@ cleared) and the platform email settings were set back to "".
 
 ### SQL bootstrap path (sql/001 + sql/002) — verified in this run
 
-- `sql/001-create-tables.sql` (pg_dump --schema-only of the migrated DB,
-  cleaned, `_prisma_migrations` excluded) and `sql/002-data-seed.sql`
+- `queries/001-create-tables.sql` (pg_dump --schema-only of the migrated DB,
+  cleaned, `_prisma_migrations` excluded) and `queries/002-data-seed.sql`
   (seed-equivalent data in FK-safe order) were applied to a scratch
   database `growly_sqltest` with `psql -v ON_ERROR_STOP=1`: **both files
   ran with zero errors** (9 gg_ tables; 1 merchant, 2 users, 8 services,

@@ -6,8 +6,8 @@
 -- PURPOSE: fresh-creation alternative to `prisma migrate deploy`.
 -- Use ONE bootstrap path or the other, never both on the same database:
 --   * Prisma path:  npm run db:migrate   (applies prisma/migrations/)
---   * SQL path:     psql -d <db> -f sql/001-create-tables.sql
---                   psql -d <db> -f sql/002-data-seed.sql
+--   * SQL path:     psql -d <db> -f queries/001-create-tables.sql
+--                   psql -d <db> -f queries/002-data-seed.sql
 -- (The _prisma_migrations bookkeeping table is intentionally excluded;
 -- a database created from these files is not tracked by Prisma.)
 --

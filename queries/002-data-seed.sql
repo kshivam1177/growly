@@ -7,8 +7,8 @@
 -- glow-grace), its merchant admin, 8 services, 6 gallery items and
 -- 2 offers. Tables are dumped in FK-safe order.
 --
--- REQUIRED ORDER: run sql/001-create-tables.sql first, then this file.
--- Apply with:  psql -d <db> -v ON_ERROR_STOP=1 -f sql/002-data-seed.sql
+-- REQUIRED ORDER: run queries/001-create-tables.sql first, then this file.
+-- Apply with:  psql -d <db> -v ON_ERROR_STOP=1 -f queries/002-data-seed.sql
 --
 -- SEEDED LOGINS (LOCAL DEV ONLY — rotate both passwords after first
 -- login; see docs/DEV_SERVER_SETUP.md):
