@@ -266,7 +266,7 @@ headers/body and returning 200.
 After E14: glow-grace restored (email disabled, merchant email config
 cleared) and the platform email settings were set back to "".
 
-### SQL bootstrap path (sql/001 + sql/002) — verified in this run
+### SQL bootstrap path (queries/001 + queries/002) — verified in this run
 
 - `queries/001-create-tables.sql` (pg_dump --schema-only of the migrated DB,
   cleaned, `_prisma_migrations` excluded) and `queries/002-data-seed.sql`
